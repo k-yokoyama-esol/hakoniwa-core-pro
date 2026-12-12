@@ -25,15 +25,13 @@ endif()
 
 find_program(HAKO_CARGO_EXENAME cargo REQUIRED)
 
-# Choose the cargo profile from CMAKE_BUILD_TYPE. An empty build type is the
-# project default below; we mirror the C++ side's release-like optimization by
-# always building release for the host build graph.
-if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_BUILD_TYPE_INITIALIZED)
-    set(CMAKE_BUILD_TYPE "Release"
-        CACHE STRING "Build type for the Rust crate" FORCE)
-    set(CMAKE_BUILD_TYPE_INITIALIZED TRUE
-        CACHE INTERNAL "Marker so the release profile is applied once")
-endif()
+# Cargo profile for the cdylib. Deliberately NOT tied to CMAKE_BUILD_TYPE:
+# the project's historical C++ build compiles with an empty build type
+# (-O2 + the cmake-options flags, assertions left to the source), and
+# forcing Release here would leak -DNDEBUG/-O3 into every C++ target,
+# silently disabling HAKO_ASSERT in the pro layer only in rs mode. The
+# Rust core is always built in its release profile (the simulation hot
+# path); the C++ flag set stays byte-identical across backends.
 set(HAKO_CARGO_PROFILE "release")
 
 # Build the crate once, emitting artifacts into a fixed target directory next to
