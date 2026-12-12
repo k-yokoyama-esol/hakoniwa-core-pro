@@ -4,3 +4,7 @@
 [submodule "hakoniwa-pdu-registry"]
 	path = hakoniwa-pdu-registry
 	url = https://github.com/hakoniwalab/hakoniwa-pdu-registry.git
+[submodule "hakoniwa-core-rs"]
+	path = hakoniwa-core-rs
+	url = https://github.com/toppers/hakoniwa-core-cpp.git
+	branch = feature/riir
