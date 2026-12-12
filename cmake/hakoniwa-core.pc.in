@@ -7,5 +7,5 @@ Description: Hakoniwa core libraries for robot simulation
 Version: @PROJECT_VERSION@
 
 Requires:
-Libs: -L${libdir} -lassets -lconductor -lshakoc -lhako
+Libs: -L${libdir} -lassets -lconductor -lshakoc -lhako@HAKO_PC_EXTRA_LIBS@
 Cflags: -I${includedir}/hakoniwa

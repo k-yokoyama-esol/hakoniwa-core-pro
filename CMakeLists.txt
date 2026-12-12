@@ -175,6 +175,15 @@ if(NOT HAKO_CORE_IMPL_RUST)
     )
 endif()
 
+# pkg-config: in rs mode every consumer of libconductor/libshakoc/libhako
+# also needs the Rust cdylib at link time (DT_NEEDED alone is not enough for
+# a static link line), so -lhakoniwa_core joins the Libs list. Empty in cpp
+# mode keeps the historical .pc byte-identical.
+set(HAKO_PC_EXTRA_LIBS "")
+if(HAKO_CORE_IMPL_RUST)
+    set(HAKO_PC_EXTRA_LIBS " -lhakoniwa_core")
+endif()
+
 # Relocatable install RPATH (Business Pack Foundation design 4.2: no absolute
 # paths baked into artifacts). Installed libraries and tools find each other
 # relative to their own location, so a stale system copy of libassets or
@@ -344,4 +353,15 @@ install(CODE "
   file(CREATE_LINK libhakoniwa_core.so.1
     \"\${_hako_libdir}/libhakoniwa_core.so\" SYMBOLIC)
 " COMPONENT Runtime)
+
+# Ship the generated ABI headers (flat C ABI + header-only C++ adapters +
+# the stable-name compatibility faces) so installed consumers — including
+# the exported hakoniwa_core_rs INSTALL_INTERFACE — can compile against the
+# Rust core. Directory install (not a GLOB): also captures the nested
+# types/ data/ config/ utils/ core/ face trees published by build.rs.
+install(
+  DIRECTORY ${HAKO_ABI_INCLUDE_DIR}/
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/hakoniwa/abi
+  FILES_MATCHING PATTERN "*.h*"
+)
 endif()

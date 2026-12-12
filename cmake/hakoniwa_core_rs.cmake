@@ -175,16 +175,29 @@ set(HAKO_RUST_SO_LIMIT_SIGNATURE "${_hako_limit_signature}" CACHE INTERNAL
 
 # INTERFACE library: consumers link it to pull in both the Rust .so and the
 # generated flat-C-ABI include root (hako_core.h + the header-only
-# hako_abi_*.hpp adapters). Everything the C++ side needs from the core is a
-# plain `extern "C"` symbol exported by the .so, so no glue translation unit
-# is compiled anywhere — the include dir is a PUBLIC usage requirement (the
-# adapters are header-only), and the .so link propagates to every consumer.
+# hako_abi_*.hpp adapters + the stable-name C++ faces). Everything the C++
+# side needs from the core is a plain `extern "C"` symbol exported by the
+# .so, so no glue translation unit is compiled anywhere — the include dir is
+# a PUBLIC usage requirement (the adapters are header-only), and the .so
+# link propagates to every consumer.
+#
+# BUILD vs INSTALL interface: the build tree links the cargo artifact by
+# absolute path; the *installed* package must not bake that path into the
+# exported targets (it points into the build machine's source tree), so the
+# install interface uses `-lhakoniwa_core` resolved from the install libdir
+# (every consumer also links libconductor / libshakoc, which sit in the same
+# directory and bring it onto the linker search path), plus the installed
+# header root include/hakoniwa/abi (see the install rules in the root
+# CMakeLists.txt).
 add_library(hakoniwa_core_rs INTERFACE)
 target_include_directories(
     hakoniwa_core_rs INTERFACE
-    "$<BUILD_INTERFACE:${HAKO_ABI_INCLUDE_DIR}>")
+    "$<BUILD_INTERFACE:${HAKO_ABI_INCLUDE_DIR}>"
+    "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/hakoniwa/abi>")
 target_link_directories(
     hakoniwa_core_rs INTERFACE
     "$<BUILD_INTERFACE:${HAKO_CARGO_TARGET_DIR}/${HAKO_CARGO_PROFILE}>")
 target_link_libraries(
-    hakoniwa_core_rs INTERFACE ${HAKO_RUST_LINK_PATH})
+    hakoniwa_core_rs INTERFACE
+    "$<BUILD_INTERFACE:${HAKO_RUST_LINK_PATH}>"
+    "$<INSTALL_INTERFACE:-lhakoniwa_core>")
