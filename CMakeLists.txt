@@ -130,6 +130,36 @@ if(HAKO_CORE_SHARED)
     endif()
 endif()
 
+# Communication-layer backend switch.
+#   hakoniwa-core-cpp : the historical C++ core (submodule hakoniwa-core-cpp,
+#                       compiled into the static `hako` library). DEFAULT.
+#   hakoniwa-core-rs  : the Rust port (submodule hakoniwa-core-rs) built as the
+#                       cdylib libhakoniwa_core.so. The pro layer keeps its
+#                       business logic in C++ and reaches the core through the
+#                       cbindgen-generated flat C ABI + the generated stable
+#                       name C++ faces (target/hako-abi/include), so no
+#                       pro-layer source is swapped: the backend is selected by
+#                       the include path + link line only.
+set(HAKO_CORE_IMPL "hakoniwa-core-cpp" CACHE STRING
+    "Communication-layer backend: hakoniwa-core-cpp or hakoniwa-core-rs")
+set_property(CACHE HAKO_CORE_IMPL PROPERTY STRINGS
+    hakoniwa-core-cpp hakoniwa-core-rs)
+if(NOT HAKO_CORE_IMPL MATCHES "^(hakoniwa-core-cpp|hakoniwa-core-rs)$")
+    message(FATAL_ERROR
+        "HAKO_CORE_IMPL must be 'hakoniwa-core-cpp' or 'hakoniwa-core-rs', "
+        "got '${HAKO_CORE_IMPL}'")
+endif()
+set(HAKO_CORE_IMPL_RUST OFF)
+if(HAKO_CORE_IMPL STREQUAL "hakoniwa-core-rs")
+    if(WIN32)
+        message(FATAL_ERROR
+            "HAKO_CORE_IMPL=hakoniwa-core-rs is not supported on Windows yet; "
+            "use -DHAKO_CORE_IMPL=hakoniwa-core-cpp")
+    endif()
+    set(HAKO_CORE_IMPL_RUST ON)
+endif()
+message(STATUS "HAKO_CORE_IMPL: ${HAKO_CORE_IMPL}")
+
 # Relocatable install RPATH (Business Pack Foundation design 4.2: no absolute
 # paths baked into artifacts). Installed libraries and tools find each other
 # relative to their own location, so a stale system copy of libassets or
@@ -140,6 +170,17 @@ if(APPLE)
     set(CMAKE_INSTALL_RPATH "@loader_path;@loader_path/../lib")
 elseif(UNIX)
     set(CMAKE_INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib")
+endif()
+
+if(HAKO_CORE_IMPL_RUST)
+    # Build / locate the Rust Hakoniwa core cdylib and expose its generated
+    # ABI include root (target/hako-abi/include: hako_core.h, the hako_abi_*.hpp
+    # adapters and the stable-name hako/*.hpp C++ faces). The INTERFACE library
+    # `hakoniwa_core_rs` carries both the .so link line and the include dir, so
+    # the pro layer compiles unchanged against either backend. This must run
+    # before the source subdirectories so the target is visible to all of them.
+    add_compile_definitions(HAKO_CORE_IMPL_RUST=1)
+    include(cmake/hakoniwa_core_rs.cmake)
 endif()
 
 add_subdirectory(sources/core)
@@ -161,6 +202,23 @@ endif()
 option(HAKO_ENABLE_GTEST "Enable GTest-based tests for hakoniwa-core-pro" ON)
 if(HAKO_ENABLE_GTEST)
 add_subdirectory(tests/cpp)
+endif()
+
+# Run the Rust crate's own test suite (unit + ABI-layout) as a ctest entry.
+# A single cargo invocation exercises every test binary, so the whole suite is
+# a single ctest entry. Use `cargo test` (debug, not `--release`) because that
+# is the profile the hako_assert macro is intended to gate and the ABI-layout
+# tests are only registered in the default profile.
+if(HAKO_CORE_IMPL_RUST)
+    option(HAKO_ENABLE_RUST_TESTS "Run the Rust crate test suite via ctest" ON)
+    if(HAKO_ENABLE_RUST_TESTS)
+        add_test(
+            NAME RustCoreTests
+            COMMAND ${HAKO_CARGO_EXENAME} test --workspace --color never
+            WORKING_DIRECTORY "${HAKONIWA_CORE_RS_DIR}"
+        )
+        set_tests_properties(RustCoreTests PROPERTIES TIMEOUT 180)
+    endif()
 endif()
 
 # For pkg-config support
@@ -234,3 +292,41 @@ install(
     DIRECTORY ${PROJECT_SOURCE_DIR}/hakoniwa-pdu-registry/pdu/offset/
     DESTINATION share/hakoniwa/offset
 )
+
+if(HAKO_CORE_IMPL_RUST)
+# The C++ targets depend on the Rust core INTERFACE library (generated faces +
+# libhakoniwa_core.so). It must be part of the exported install set so that
+# downstream find_package consumers pick up both the include root and the .so
+# link line, matching the conductor dependency.
+install(TARGETS hakoniwa_core_rs EXPORT hakoniwa-core-targets)
+
+# Ship the Rust cdylib itself. conductor / shakoc / hako-cmd carry a
+# DT_NEEDED entry for `libhakoniwa_core.so` (the crate emits no SONAME, so
+# the loader resolves it by basename). In the build tree that works via the
+# BUILD_RPATH added in sources/conductor; once installed there is no RPATH
+# left pointing into the crate, so the .so must live on the default loader
+# search path (${CMAKE_INSTALL_LIBDIR}). Without this rule, any install
+# outside the build tree needs a manual LD_LIBRARY_PATH.
+#
+# Proper shared-library convention on POSIX: the versioned real file
+# `libhakoniwa_core.so.1` plus the unversioned symlink `libhakoniwa_core.so`
+# pointing at it. The versioned name matches what dpkg shlibdeps / packaging
+# expect and lets a future SONAME bump coexist.
+# The symlink is made with file(CREATE_LINK ... SYMBOLIC) inside
+# install(CODE): install(COMPONENT) FILES entries resolve DESTDIR at
+# generate time (wrong for debuild staging), while the CODE block runs
+# at install time and honours $ENV{DESTDIR}. Any stale entry is removed
+# first so re-installs do not fail on "File exists".
+install(
+  FILES ${HAKO_RUST_SO_PATH}
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RENAME libhakoniwa_core.so.1
+  PERMISSIONS OWNER_READ OWNER_WRITE GROUP_READ WORLD_READ
+)
+install(CODE "
+  set(_hako_libdir \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}\")
+  file(REMOVE \"\${_hako_libdir}/libhakoniwa_core.so\")
+  file(CREATE_LINK libhakoniwa_core.so.1
+    \"\${_hako_libdir}/libhakoniwa_core.so\" SYMBOLIC)
+" COMPONENT Runtime)
+endif()

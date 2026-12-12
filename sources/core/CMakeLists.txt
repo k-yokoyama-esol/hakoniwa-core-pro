@@ -39,62 +39,112 @@ if(HAKO_CORE_SHARED_EFFECTIVE)
     set(HAKO_CORE_LIBRARY_TYPE SHARED)
 endif()
 
-add_library(
-    hako ${HAKO_CORE_LIBRARY_TYPE}
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_asset_impl.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_simevent_impl.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_master_impl.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/core/simulation/time/hako_time.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/core/rpc/hako_internal_rpc.cpp
-    #for filelock && mmap
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_flock_wait.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_process_identity.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_sem_flock.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_shared_memory_mmap.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/hako_mmap.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/hako_flock.cpp
-
-    #for sem && shared memory
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_shared_memory_factory.cpp
-    
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/os_file_io.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_string.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_logger.cpp
-    src/hako_pro_data.cpp
-    src/hako_runtime_error.cpp
-    src/hako_pro_data_recv_event.cpp
-    src/service/hako_pro_data_service.cpp
-    src/service/hako_service_impl.cpp
-    src/service/hako_service_impl_server.cpp
-    src/service/hako_service_impl_client.cpp
-    src/service/hako_service_protocol_server.cpp
-    src/service/hako_service_protocol_client.cpp
-    src/hako_pro.cpp
-)
-# POSIX特有のファイルをWIN32ではない場合にのみ追加
-if(NOT WIN32)
-    target_sources(hako PRIVATE
-        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/posix/hako_shared_memory_shm.cpp
-        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/posix/hako_sem.cpp
+if(HAKO_CORE_IMPL_RUST)
+    # Rust core backend: the shared-memory / master-data / lock / PDU / clock
+    # services are implemented by the Rust crate (libhakoniwa_core.so). The
+    # `hako` library keeps ONLY the pro-layer business logic (pro data,
+    # recv-events, service tables, runtime errors, pro init) which stays in
+    # C++; it reaches the core through the cbindgen-generated stable-name C++
+    # faces (see cmake/hakoniwa_core_rs.cmake), so no source file is swapped
+    # per backend.
+    add_library(
+        hako ${HAKO_CORE_LIBRARY_TYPE}
+        src/hako_pro_data.cpp
+        src/hako_runtime_error.cpp
+        src/hako_pro_data_recv_event.cpp
+        src/service/hako_pro_data_service.cpp
+        src/service/hako_service_impl.cpp
+        src/service/hako_service_impl_server.cpp
+        src/service/hako_service_impl_client.cpp
+        src/service/hako_service_protocol_server.cpp
+        src/service/hako_service_protocol_client.cpp
+        src/hako_pro.cpp
     )
+else()
+    add_library(
+        hako ${HAKO_CORE_LIBRARY_TYPE}
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_asset_impl.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_simevent_impl.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_master_impl.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/core/simulation/time/hako_time.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/core/rpc/hako_internal_rpc.cpp
+        #for filelock && mmap
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_flock_wait.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_process_identity.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_sem_flock.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_shared_memory_mmap.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/hako_mmap.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/hako_flock.cpp
+
+        #for sem && shared memory
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_shared_memory_factory.cpp
+        
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/os_file_io.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_string.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_logger.cpp
+        src/hako_pro_data.cpp
+        src/hako_runtime_error.cpp
+        src/hako_pro_data_recv_event.cpp
+        src/service/hako_pro_data_service.cpp
+        src/service/hako_service_impl.cpp
+        src/service/hako_service_impl_server.cpp
+        src/service/hako_service_impl_client.cpp
+        src/service/hako_service_protocol_server.cpp
+        src/service/hako_service_protocol_client.cpp
+        src/hako_pro.cpp
+    )
+    # POSIX特有のファイルをWIN32ではない場合にのみ追加
+    if(NOT WIN32)
+        target_sources(hako PRIVATE
+            ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/posix/hako_shared_memory_shm.cpp
+            ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/posix/hako_sem.cpp
+        )
+    endif()
 endif()
 
-target_include_directories(
-    hako
-    PRIVATE /usr/local/include
-    PRIVATE /mingw64/include
-    PRIVATE ${HAKO_INC_DIR}
-    PRIVATE ${HAKO_CORE_SOURCE_DIR}/src/include
-    PRIVATE ${HAKO_CORE_SOURCE_DIR}/src//hako
-    PRIVATE ${HAKO_PDU_SOURCE_DIR}
-    PRIVATE ${nlohmann_json_SOURCE_DIR}/single_include
-    PRIVATE ${PROJECT_SOURCE_DIR}/include
-    PRIVATE ${PROJECT_SOURCE_DIR}/src/service
-)
+if(HAKO_CORE_IMPL_RUST)
+    # Rust core backend: the core-cpp source tree is NOT on the search path.
+    # The stable-name C++ faces (hako.hpp, hako_master.hpp, data/hako_pdu_data.hpp,
+    # ...) are generated by the crate's build.rs into ${HAKO_ABI_INCLUDE_DIR}
+    # alongside the hako_abi_*.hpp adapters, so the pro layer resolves the same
+    # include names against the Rust ABI instead of the C++ core. hako compiles
+    # the pro-layer TUs itself, so the ABI include dir goes on its OWN search
+    # path here (the INTERFACE target propagates it to downstream consumers).
+    target_include_directories(
+        hako
+        PRIVATE /usr/local/include
+        PRIVATE ${HAKO_INC_DIR}
+        PRIVATE ${HAKO_ABI_INCLUDE_DIR}
+        PRIVATE ${HAKO_PDU_SOURCE_DIR}
+        PRIVATE ${nlohmann_json_SOURCE_DIR}/single_include
+        PRIVATE ${PROJECT_SOURCE_DIR}/include
+        PRIVATE ${PROJECT_SOURCE_DIR}/src/service
+    )
+else()
+    target_include_directories(
+        hako
+        PRIVATE /usr/local/include
+        PRIVATE /mingw64/include
+        PRIVATE ${HAKO_INC_DIR}
+        PRIVATE ${HAKO_CORE_SOURCE_DIR}/src/include
+        PRIVATE ${HAKO_CORE_SOURCE_DIR}/src//hako
+        PRIVATE ${HAKO_PDU_SOURCE_DIR}
+        PRIVATE ${nlohmann_json_SOURCE_DIR}/single_include
+        PRIVATE ${PROJECT_SOURCE_DIR}/include
+        PRIVATE ${PROJECT_SOURCE_DIR}/src/service
+    )
+endif()
 if (MSVC)
 elseif(WIN32)
     target_link_libraries(hako stdc++)
 else()
+endif()
+
+if(HAKO_CORE_IMPL_RUST)
+    # The Rust core controller (libhakoniwa_core.so) and its generated faces
+    # reach every consumer through hako. PUBLIC so the .so link (and its
+    # DT_NEEDED) propagates to command / shakoc / assets / conductor.
+    target_link_libraries(hako PUBLIC hakoniwa_core_rs)
 endif()
 
 if(HAKO_CORE_SHARED_EFFECTIVE)
