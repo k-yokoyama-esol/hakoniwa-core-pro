@@ -672,9 +672,11 @@ cmake -S . -B cmake-build-rs -DHAKO_CORE_IMPL=hakoniwa-core-rs
 - `hakoniwa-core-rs` バックエンドは現状 Linux のみ対応です（Windows / macOS
   では configure 時にエラーになります。macOS は dylib の命名・install_name
   対応が未実装のため、検証でき次第拡張します）。
-- バックエンドを切り替えたときは、必ず**新しいビルドディレクトリ**で
-  configure し直してください（既存 `CMakeCache.txt` の
-  `HAKO_CORE_IMPL` / 生成物パスが古いモードのまま残るため）。
+- バックエンドを切り替えるときは `-DHAKO_CORE_IMPL=...` を付けて CMake を
+  再実行してください（`build.bash` / `hako.py build` は毎回 configure を行う
+  ため、既存のビルドディレクトリそのままで双方向の切替・再ビルド・ctest
+  まで確認済みです）。ビルドディレクトリを分けると各モードの成果物を
+  残しておけて便利です。
 - `hakoniwa-core-rs` を選ぶと、Rust crate 自身のテストが `RustCoreTests`
   として `ctest` に登録されます（`-DHAKO_ENABLE_RUST_TESTS=OFF` で無効化可）。
 
