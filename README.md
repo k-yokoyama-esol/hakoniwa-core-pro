@@ -637,6 +637,51 @@ POSIX 版と同様に、以下の環境変数でビルドパラメータを調�
 .\win-build.ps1 -Clean
 ```
 
+### 通信層バックエンドの切り替え（`HAKO_CORE_IMPL`）
+
+通信層（共有メモリ / master data / ロック / PDU / clock の Core 実装）は、
+CMake オプション `HAKO_CORE_IMPL` で 2 種類のバックエンドを切り替えられます。
+
+| 値 | 実装 | 既定 |
+| --- | --- | --- |
+| `hakoniwa-core-cpp` | C++ リファレンスコア（サブモジュール `hakoniwa-core-cpp` を `hako` に直接コンパイル） | ○ |
+| `hakoniwa-core-rs` | Rust ポート（サブモジュール `hakoniwa-core-rs` を cdylib `libhakoniwa_core.so` として build し、C ABI FFI 経由で利用） |  |
+
+```sh
+# 従来どおり（既定 = hakoniwa-core-cpp）
+cmake -S . -B cmake-build
+# Rust コアに切り替え
+cmake -S . -B cmake-build-rs -DHAKO_CORE_IMPL=hakoniwa-core-rs
+```
+
+切り替えは **インクルードパスとリンク先の差し替えのみ**で、pro 層の C++
+ソース（`sources/**`、`hako_pro.cpp` など）はどちらのバックエンドでも
+バイト単位で同一にコンパイルされます。Rust バックエンドでは、crate の
+`build.rs` が公開する core-cpp 互換の C++ フェース
+（`hakoniwa-core-rs/include/**` → `target/hako-abi/include` に生成）が
+`hakoniwa-core-cpp` と同じヘッダ名・同じ API 面を提供し、コントローラの
+内部実装だけを Rust の cdylib に転送します。
+
+- `hakoniwa-core-rs` を選ぶと、`cmake/hakoniwa_core_rs.cmake` が
+  configure 時に `cargo build` を実行します。Rust ツールチェーン（`cargo`）が
+  必要です。ビルド済み `.so` はソースツリー内の
+  `hakoniwa-core-rs/target/<profile>/` に置かれます。
+- `HAKO_DATA_MAX_ASSET_NUM` などのビルド上限を変更すると、Rust 側にも同じ
+  値が渡され、共有メモリレイアウトの ABI 一致が保証されます（上限が変われば
+  `.so` は自動で再ビルドされます）。
+- `hakoniwa-core-rs` バックエンドは現状 POSIX のみ対応です（Windows では
+  configure 時にエラーになります）。
+- バックエンドを切り替えたときは、必ず**新しいビルドディレクトリ**で
+  configure し直してください（既存 `CMakeCache.txt` の
+  `HAKO_CORE_IMPL` / 生成物パスが古いモードのまま残るため）。
+- `hakoniwa-core-rs` を選ぶと、Rust crate 自身のテストが `RustCoreTests`
+  として `ctest` に登録されます（`-DHAKO_ENABLE_RUST_TESTS=OFF` で無効化可）。
+
+`debian/` のパッケージビルドは既定（`hakoniwa-core-cpp`）のままです。Rust
+バックエンドを Debian パッケージ化する場合は `HAKO_CORE_IMPL` を
+`hakoniwa-core-rs` に変更し、`libhakoniwa_core.so` を配分するパッケージ分割が
+必要になります（未対応）。
+
 ## テスト
 
 ### C++ (GTest)
