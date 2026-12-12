@@ -18,8 +18,7 @@ add_executable(
 target_include_directories(
     hako-core-pro-test
     PRIVATE ${PROJECT_SOURCE_DIR}/include
-    PRIVATE ${PROJECT_SOURCE_DIR}/hakoniwa-core-cpp/src/include
-    PRIVATE ${PROJECT_SOURCE_DIR}/hakoniwa-core-cpp/src/hako
+    PRIVATE ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
     PRIVATE ${PROJECT_SOURCE_DIR}/sources/assets/callback/src
     PRIVATE ${PROJECT_SOURCE_DIR}/sources/core/include
 )
@@ -45,16 +44,14 @@ add_executable(
 )
 target_include_directories(
     hako-command-lock-holder
-    PRIVATE ${PROJECT_SOURCE_DIR}/hakoniwa-core-cpp/src/include
-    PRIVATE ${PROJECT_SOURCE_DIR}/hakoniwa-core-cpp/src/hako
+    PRIVATE ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
     PRIVATE ${nlohmann_json_SOURCE_DIR}/single_include
 )
 target_link_libraries(hako-command-lock-holder hako Threads::Threads)
 target_include_directories(
     hako-service-c-api-fail-stop-test
     PRIVATE ${PROJECT_SOURCE_DIR}/include
-    PRIVATE ${PROJECT_SOURCE_DIR}/hakoniwa-core-cpp/src/include
-    PRIVATE ${PROJECT_SOURCE_DIR}/hakoniwa-core-cpp/src/hako
+    PRIVATE ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
 )
 target_link_libraries(hako-service-c-api-fail-stop-test assets)
 target_include_directories(

@@ -24,8 +24,7 @@ target_link_libraries(hako-command-support PRIVATE hako)
 target_include_directories(
     hako-command-support
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
-    PRIVATE ${HAKO_CORE_SOURCE_DIR}/src/include
-    PRIVATE ${HAKO_CORE_SOURCE_DIR}/src/hako
+    PRIVATE ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
     PRIVATE ${nlohmann_json_SOURCE_DIR}/single_include
 )
 
@@ -53,8 +52,7 @@ endif()
 target_include_directories(
     hako-cmd 
     PRIVATE /usr/local/include
-    PRIVATE ${HAKO_CORE_SOURCE_DIR}/src/include
-    PRIVATE ${HAKO_CORE_SOURCE_DIR}/src/hako
+    PRIVATE ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
     PRIVATE ${nlohmann_json_SOURCE_DIR}/single_include
     PRIVATE ${cxxopts_SOURCE_DIR}/include
 )

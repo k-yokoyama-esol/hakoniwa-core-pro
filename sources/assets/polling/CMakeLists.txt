@@ -21,39 +21,65 @@ else()
 endif()
 
 # ベースとなるソースファイルリスト
-set(SHARED_SRC
-    src/hako_capi.cpp
-    src/hakoniwa_asset_polling.cpp
-    src/hako_asset_service_guard.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_asset_impl.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_simevent_impl.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_master_impl.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/core/simulation/time/hako_time.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/core/rpc/hako_internal_rpc.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_flock_wait.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_process_identity.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_sem_flock.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_shared_memory_mmap.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/hako_mmap.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/hako_flock.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_shared_memory_factory.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/os_file_io.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_string.cpp
-    ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_logger.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro_data.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_runtime_error.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro_data_recv_event.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_pro_data_service.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl_client.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl_server.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_protocol_client.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_protocol_server.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service_server.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service_client.cpp
-    ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro.cpp
-)
+if(HAKO_CORE_IMPL_RUST)
+    # Rust core backend: shakoc embeds its own copy of the pro-layer glue but
+    # NOT the C++ core sources — the shared-memory / master / lock / PDU /
+    # clock services live in libhakoniwa_core.so, reached through the
+    # generated stable-name faces (hako_pro.cpp etc. compile identically in
+    # both backends).
+    set(SHARED_SRC
+        src/hako_capi.cpp
+        src/hakoniwa_asset_polling.cpp
+        src/hako_asset_service_guard.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro_data.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_runtime_error.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro_data_recv_event.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_pro_data_service.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl_client.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl_server.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_protocol_client.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_protocol_server.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service_server.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service_client.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro.cpp
+    )
+else()
+    set(SHARED_SRC
+        src/hako_capi.cpp
+        src/hakoniwa_asset_polling.cpp
+        src/hako_asset_service_guard.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_asset_impl.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_simevent_impl.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/hako_master_impl.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/core/simulation/time/hako_time.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/core/rpc/hako_internal_rpc.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_flock_wait.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_process_identity.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_sem_flock.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_shared_memory_mmap.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/hako_mmap.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/hako_flock.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/hako_shared_memory_factory.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/${OS_TYPE}/os_file_io.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_string.cpp
+        ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_logger.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro_data.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_runtime_error.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro_data_recv_event.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_pro_data_service.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl_client.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl_server.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_impl.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_protocol_client.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service/hako_service_protocol_server.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service_server.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/assets/polling/src/hako_asset_service_client.cpp
+        ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/hako_pro.cpp
+    )
+endif()
 
 if(HAKO_CORE_SHARED_EFFECTIVE)
     # Windows + HAKO_CORE_SHARED: the Core state lives only in hako.dll, so
@@ -81,7 +107,7 @@ add_library(
     ${SHARED_SRC}
 )
 # POSIX特有のファイルをWIN32ではない場合にのみ追加
-if(NOT WIN32)
+if(NOT WIN32 AND NOT HAKO_CORE_IMPL_RUST)
     target_sources(shakoc PRIVATE
         ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/posix/hako_shared_memory_shm.cpp
         ${HAKO_CORE_SOURCE_DIR}/src/hako/utils/hako_share/impl/posix/hako_sem.cpp
@@ -99,12 +125,20 @@ else()
 endif()
 
 target_link_libraries(
-    shakoc 
-    ${PTHREAD_LIB}
-    ${HAKO_PYTHON_LIBS}
+    shakoc
+    PRIVATE ${PTHREAD_LIB}
+    PRIVATE ${HAKO_PYTHON_LIBS}
 )
 if(HAKO_CORE_SHARED_EFFECTIVE)
-    target_link_libraries(shakoc hako)
+    target_link_libraries(shakoc PUBLIC hako)
+endif()
+if(HAKO_CORE_IMPL_RUST)
+    # shakoc embeds its own copy of the pro-layer sources (it does not link
+    # the `hako` library), so it pulls in the Rust cdylib directly: the
+    # hakoniwa_core_rs INTERFACE lib propagates both the .so link and the
+    # generated-ABI include root (stable-name faces + hako_abi_*.hpp) to
+    # shakoc's consumers (examples, tests, hakopy).
+    target_link_libraries(shakoc PUBLIC hakoniwa_core_rs)
 endif()
 
 
@@ -117,8 +151,7 @@ target_include_directories(
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/hakoniwa/pdu>
     PRIVATE
         /usr/local/include
-        ${HAKO_CORE_SOURCE_DIR}/src/include
-        ${HAKO_CORE_SOURCE_DIR}/src/hako
+        ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
         ${nlohmann_json_SOURCE_DIR}/single_include
         ${HAKO_CORE_PRO_SOURCE_DIR}/core/include
         ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service

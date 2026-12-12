@@ -92,8 +92,7 @@ target_include_directories(
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/hakoniwa/pdu>
     PRIVATE
         /usr/local/include
-        ${HAKO_CORE_SOURCE_DIR}/src/include
-        ${HAKO_CORE_SOURCE_DIR}/src/hako
+        ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
         ${HAKO_CORE_PRO_SOURCE_DIR}/core/include
         ${HAKO_CORE_PRO_SOURCE_DIR}/core/src/service
         ${nlohmann_json_SOURCE_DIR}/single_include

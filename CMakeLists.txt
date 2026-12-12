@@ -160,6 +160,21 @@ if(HAKO_CORE_IMPL STREQUAL "hakoniwa-core-rs")
 endif()
 message(STATUS "HAKO_CORE_IMPL: ${HAKO_CORE_IMPL}")
 
+# Backend-specific include roots for C++ consumers.
+#   cpp: the hakoniwa-core-cpp source tree (public + internal headers).
+#   rs : the generated ABI include root (stable-name C++ faces +
+#        hako_abi_*.hpp adapters), published by the crate's build.rs.
+# Consumers MUST use this variable instead of hard-coding
+# ${HAKO_CORE_SOURCE_DIR} paths: leaving the core-cpp tree on the search
+# path in rs mode would let the C++ headers win over the generated faces
+# by include-order accident (and vice versa).
+if(NOT HAKO_CORE_IMPL_RUST)
+    set(HAKO_CORE_BACKEND_INCLUDE_DIRS
+        "${HAKO_CORE_SOURCE_DIR}/src/include"
+        "${HAKO_CORE_SOURCE_DIR}/src/hako"
+    )
+endif()
+
 # Relocatable install RPATH (Business Pack Foundation design 4.2: no absolute
 # paths baked into artifacts). Installed libraries and tools find each other
 # relative to their own location, so a stale system copy of libassets or

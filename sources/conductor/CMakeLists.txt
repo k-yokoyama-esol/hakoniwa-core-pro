@@ -30,13 +30,19 @@ target_link_libraries(
     conductor 
     hako
 )
+if(HAKO_CORE_IMPL_RUST)
+    # libhakoniwa_core.so carries no SONAME, so the runtime loader resolves
+    # it by basename. Give the build tree an RPATH into the cargo target dir
+    # so tests / examples run before `make install`.
+    set_target_properties(conductor PROPERTIES
+        BUILD_RPATH "${HAKO_CARGO_TARGET_DIR}/${HAKO_CARGO_PROFILE}")
+endif()
 
 target_include_directories(
     conductor
     PRIVATE /usr/local/include
     PRIVATE ${HAKO_INC_DIR}
-    PRIVATE ${HAKO_CORE_SOURCE_DIR}/src/include
-    PRIVATE ${HAKO_CORE_SOURCE_DIR}/src/hako
+    PRIVATE ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
     PRIVATE ${HAKO_CORE_PRO_SOURCE_DIR}/core/include
     PRIVATE ${nlohmann_json_SOURCE_DIR}/single_include
 )

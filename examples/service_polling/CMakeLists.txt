@@ -14,15 +14,15 @@ foreach(target polling_server polling_client polling_asset_server bench_server b
     target_include_directories(${target} PRIVATE
         ${HAKO_INC_DIR}
         ${HAKO_PDU_SOURCE_DIR}
-        ${HAKO_CORE_SOURCE_DIR}/src/include
+        ${HAKO_CORE_BACKEND_INCLUDE_DIRS}
     )
     target_link_libraries(${target} PRIVATE shakoc)
 endforeach()
 
 target_include_directories(polling_conductor PRIVATE ${HAKO_INC_DIR})
-target_include_directories(callback_server PRIVATE ${HAKO_INC_DIR} ${HAKO_PDU_SOURCE_DIR} ${HAKO_CORE_SOURCE_DIR}/src/include)
+target_include_directories(callback_server PRIVATE ${HAKO_INC_DIR} ${HAKO_PDU_SOURCE_DIR} ${HAKO_CORE_BACKEND_INCLUDE_DIRS})
 target_link_libraries(callback_server PRIVATE assets)
-target_include_directories(bench_callback_server PRIVATE ${HAKO_INC_DIR} ${HAKO_PDU_SOURCE_DIR} ${HAKO_CORE_SOURCE_DIR}/src/include)
+target_include_directories(bench_callback_server PRIVATE ${HAKO_INC_DIR} ${HAKO_PDU_SOURCE_DIR} ${HAKO_CORE_BACKEND_INCLUDE_DIRS})
 target_link_libraries(bench_callback_server PRIVATE assets)
 target_link_libraries(polling_conductor PRIVATE conductor)
 
