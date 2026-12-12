@@ -156,6 +156,17 @@ if(HAKO_CORE_IMPL STREQUAL "hakoniwa-core-rs")
             "HAKO_CORE_IMPL=hakoniwa-core-rs is not supported on Windows yet; "
             "use -DHAKO_CORE_IMPL=hakoniwa-core-cpp")
     endif()
+    if(APPLE)
+        # The cargo cdylib is libhakoniwa_core.dylib on macOS, while the
+        # integration (cmake/hakoniwa_core_rs.cmake artifact paths, the
+        # .so.1 + symlink install convention) is Linux-specific and has no
+        # macOS verification yet. Fail with a clear message instead of a
+        # confusing "cargo did not produce ... .so" later.
+        message(FATAL_ERROR
+            "HAKO_CORE_IMPL=hakoniwa-core-rs is only supported on Linux for "
+            "now (macOS dylib naming/install_name support is not implemented); "
+            "use -DHAKO_CORE_IMPL=hakoniwa-core-cpp")
+    endif()
     set(HAKO_CORE_IMPL_RUST ON)
 endif()
 message(STATUS "HAKO_CORE_IMPL: ${HAKO_CORE_IMPL}")

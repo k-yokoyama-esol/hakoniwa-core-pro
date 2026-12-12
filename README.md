@@ -669,8 +669,9 @@ cmake -S . -B cmake-build-rs -DHAKO_CORE_IMPL=hakoniwa-core-rs
 - `HAKO_DATA_MAX_ASSET_NUM` などのビルド上限を変更すると、Rust 側にも同じ
   値が渡され、共有メモリレイアウトの ABI 一致が保証されます（上限が変われば
   `.so` は自動で再ビルドされます）。
-- `hakoniwa-core-rs` バックエンドは現状 POSIX のみ対応です（Windows では
-  configure 時にエラーになります）。
+- `hakoniwa-core-rs` バックエンドは現状 Linux のみ対応です（Windows / macOS
+  では configure 時にエラーになります。macOS は dylib の命名・install_name
+  対応が未実装のため、検証でき次第拡張します）。
 - バックエンドを切り替えたときは、必ず**新しいビルドディレクトリ**で
   configure し直してください（既存 `CMakeCache.txt` の
   `HAKO_CORE_IMPL` / 生成物パスが古いモードのまま残るため）。
