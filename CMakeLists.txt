@@ -137,9 +137,9 @@ endif()
 #                       cdylib libhakoniwa_core.so. The pro layer keeps its
 #                       business logic in C++ and reaches the core through the
 #                       cbindgen-generated flat C ABI + the generated stable
-#                       name C++ faces (target/hako-abi/include), so no
-#                       pro-layer source is swapped: the backend is selected by
-#                       the include path + link line only.
+#                       name C++ faces (hako-abi/include in the build tree),
+#                       so no pro-layer source is swapped: the backend is
+#                       selected by the include path + link line only.
 set(HAKO_CORE_IMPL "hakoniwa-core-cpp" CACHE STRING
     "Communication-layer backend: hakoniwa-core-cpp or hakoniwa-core-rs")
 set_property(CACHE HAKO_CORE_IMPL PROPERTY STRINGS
@@ -252,7 +252,13 @@ if(HAKO_CORE_IMPL_RUST)
             COMMAND ${HAKO_CARGO_EXENAME} test --workspace --color never
             WORKING_DIRECTORY "${HAKONIWA_CORE_RS_DIR}"
         )
-        set_tests_properties(RustCoreTests PROPERTIES TIMEOUT 180)
+        # Keep the crate checkout clean: the test build (debug profile, its
+        # own target dir under the CMake build tree) must not write into
+        # hakoniwa-core-rs/target/ the way a bare `cargo test` would.
+        set_tests_properties(RustCoreTests PROPERTIES
+            TIMEOUT 180
+            ENVIRONMENT "CARGO_TARGET_DIR=${CMAKE_BINARY_DIR}/cargo/test-target"
+        )
     endif()
 endif()
 

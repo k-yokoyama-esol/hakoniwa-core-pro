@@ -658,14 +658,18 @@ cmake -S . -B cmake-build-rs -DHAKO_CORE_IMPL=hakoniwa-core-rs
 ソース（`sources/**`、`hako_pro.cpp` など）はどちらのバックエンドでも
 バイト単位で同一にコンパイルされます。Rust バックエンドでは、crate の
 `build.rs` が公開する core-cpp 互換の C++ フェース
-（`hakoniwa-core-rs/include/**` → `target/hako-abi/include` に生成）が
+（`hakoniwa-core-rs/include/**` → ビルドツリーの `hako-abi/include` に生成）が
 `hakoniwa-core-cpp` と同じヘッダ名・同じ API 面を提供し、コントローラの
 内部実装だけを Rust の cdylib に転送します。
 
 - `hakoniwa-core-rs` を選ぶと、`cmake/hakoniwa_core_rs.cmake` が
-  configure 時に `cargo build` を実行します。Rust ツールチェーン（`cargo`）が
-  必要です。ビルド済み `.so` はソースツリー内の
-  `hakoniwa-core-rs/target/<profile>/` に置かれます。
+  [Corrosion](https://github.com/corrosion-rs/corrosion)（configure 時に
+  FetchContent で取得）経由で `cargo build` を CMake のビルドグラフに組み込み
+  ます。Rust ツールチェーン（`cargo`）が必要です。`cmake --build` は Rust
+  ソース・manifest・ビルド上限の変更を検知して増分再ビルドします。成果物は
+  すべて CMake のビルドツリー内に置かれます（crate 内の `target/` は使いません）:
+  `.so` は `cmake-build/libhakoniwa_core.so`、cargo の中間成果物は
+  `cmake-build/cargo/`、生成ヘッダは `cmake-build/hako-abi/include/` です。
 - `HAKO_DATA_MAX_ASSET_NUM` などのビルド上限を変更すると、Rust 側にも同じ
   値が渡され、共有メモリレイアウトの ABI 一致が保証されます（上限が変われば
   `.so` は自動で再ビルドされます）。

@@ -32,10 +32,11 @@ target_link_libraries(
 )
 if(HAKO_CORE_IMPL_RUST)
     # libhakoniwa_core.so carries no SONAME, so the runtime loader resolves
-    # it by basename. Give the build tree an RPATH into the cargo target dir
-    # so tests / examples run before `make install`.
+    # it by basename. Corrosion copies the cargo cdylib into the top of the
+    # CMake build tree; give the build tree an RPATH there so tests /
+    # examples run before `make install`.
     set_target_properties(conductor PROPERTIES
-        BUILD_RPATH "${HAKO_CARGO_TARGET_DIR}/${HAKO_CARGO_PROFILE}")
+        BUILD_RPATH "${CMAKE_BINARY_DIR}")
 endif()
 
 target_include_directories(
